@@ -13,3 +13,8 @@
 ## Practical tips
 - Prefer a reliable RPC endpoint and tune request timeouts as needed.
 - If you already have block ranges, pass `--start-block/--end-block` to avoid Etherscan calls.
+
+
+## Detection heuristic (summary)
+
+See `README.md` for the formal heuristic. Stage 4 is restricted to OpenSea Seaport list-and-buy transactions (`tx.to` in `configs/seaport_addresses.json`) and requires the victim tx to be reverted (`receipt.status == 0`) and originate from a different `from` address than the attacker.

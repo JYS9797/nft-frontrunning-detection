@@ -18,6 +18,36 @@ High-level idea:
 4. Between those two transfers, search for **failed marketplace purchase transactions** (e.g., Seaport) that target the same NFT.
 5. Deduplicate results.
 
+## Detection heuristic
+
+We detect **potential NFT frontrunning attacks** using a conservative on-chain pattern.
+
+Notation:
+- **Ta**: attacker’s successful *list-and-buy* purchase transaction
+- **Tv**: victim’s reverted *list-and-buy* purchase transaction
+- **Trs**: attacker’s resale transaction (subsequent transfer/sale)
+- **N**: the targeted NFT, uniquely identified by (**tokenAddress**, **tokenId**)
+
+A candidate attack is flagged when:
+
+1. **Same NFT target (OpenSea list-and-buy only)**  
+   Ta and Tv both attempt to purchase the same NFT N via **OpenSea Seaport** (contract `tx.to` in `configs/seaport_addresses.json`), and the calldata indicates the same `(tokenAddress, tokenId)`.
+
+2. **Frontrunning ordering**  
+   Ta executes before Tv: `blockNumber(Ta) < blockNumber(Tv)`, or `transactionIndex(Ta) < transactionIndex(Tv)` if included in the same block.
+
+3. **Victim reverted**  
+   Tv is reverted (`receipt.status == 0`).
+
+4. **Different senders (attacker vs victim)**  
+   `from(Ta) != from(Tv)` to exclude self-issued reverts by the attacker.
+
+5. **Resale after purchase**  
+   Trs subsequently transfers/sells the same NFT N.
+
+**Stage 4 (`failed_tx_filter.py`) is responsible for identifying Tv** between the candidate purchase (Ta) and resale (Trs), restricted to OpenSea Seaport list-and-buy patterns.
+
+
 ---
 
 ## Repository layout

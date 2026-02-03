@@ -1,25 +1,28 @@
 """failed_tx_filter.py
 
-Stage 4: Between each candidate pair (ta1, ta2), search for failed marketplace txs
-that likely targeted the same NFT.
+Stage 4: Identify **Tv** (the victim's reverted purchase) between a candidate attacker
+purchase (**Ta**) and a subsequent resale (**Trs**), to strengthen evidence of NFT
+frontrunning behavior.
 
-Logic (conservative):
-- For a small block window between ta1.blockNumber and ta2.blockNumber (max N blocks),
-  iterate transactions to marketplace contracts (e.g., Seaport).
-- Only consider txs that appear after ta1 tx in the first block.
-- Check:
-  1) tx.to is a marketplace address
-  2) tx.from != ta1.from
-  3) calldata contains (contractAddress, tokenId) as lowercase hex substrings
-  4) receipt.status == 0 (reverted)
+Scope (conservative by design):
+- **OpenSea Seaport list-and-buy only**: we only consider transactions whose `tx.to`
+  matches a Seaport contract address listed in `configs/seaport_addresses.json`.
+- We search a bounded block window between `Ta.blockNumber` and `Trs.blockNumber`.
 
-Output CSV rows:
-- ta1 (row index), ta2 (row index), tv (tx hash)
+Heuristic checks for a candidate Tv:
+1) `tx.to` is a Seaport address (OpenSea target)
+2) `tx.from != Ta.from` (attacker and victim have different senders)
+3) tx calldata contains `(tokenAddress, tokenId)` for the same NFT as Ta/Trs
+   (lightweight substring pre-filter; ABI decoding can be added for higher precision)
+4) `receipt.status == 0` (reverted)
 
-Note:
-- calldata substring matching is a lightweight pre-filter.
-  For higher precision, decode calldata using the marketplace ABI.
+Output CSV:
+- `ta1` (row index), `ta2` (row index), `tv` (failed tx hash)
+
+Ethics:
+- This module supports **detection/measurement** and does not provide attack tooling.
 """
+
 
 import argparse
 import json
